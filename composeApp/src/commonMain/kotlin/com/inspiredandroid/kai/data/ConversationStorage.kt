@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Clock
 
 expect fun readLegacyConversationFile(): ByteArray?
 expect fun deleteLegacyConversationFile()
@@ -46,6 +47,39 @@ class ConversationStorage(
             }
         }
         persistence.save(saved, mutableConversations.value)
+    }
+
+    /**
+     * Append one message to a conversation and persist it immediately. The chat layer
+     * calls this for the user's message *before* invoking the model, so a crash or a
+     * process kill while the response is in flight can't lose the message the user has
+     * already sent. The in-memory flow is updated first and the same snapshot is handed
+     * to the backend, so the two stay consistent.
+     */
+    fun appendMessage(conversationId: String, message: Conversation.Message, conversationType: String) {
+        val now = Clock.System.now().toEpochMilliseconds()
+        var snapshot: List<Conversation> = mutableConversations.value
+        mutableConversations.update { current ->
+            val index = current.indexOfFirst { it.id == conversationId }
+            snapshot = if (index >= 0) {
+                val existing = current[index]
+                val updated = existing.copy(
+                    messages = existing.messages + message,
+                    updatedAt = now,
+                )
+                current.toMutableList().apply { set(index, updated) }
+            } else {
+                Conversation(
+                    id = conversationId,
+                    messages = listOf(message),
+                    createdAt = now,
+                    updatedAt = now,
+                    type = conversationType,
+                ).let { current + it }
+            }
+            snapshot
+        }
+        persistence.appendMessage(conversationId, message, conversationType, now, snapshot)
     }
 
     /**
