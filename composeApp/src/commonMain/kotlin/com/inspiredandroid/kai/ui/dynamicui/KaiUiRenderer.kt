@@ -161,6 +161,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -176,6 +177,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -838,11 +840,14 @@ private fun RenderSlider(
         } else {
             0
         }
+        val sliderSteps = steps.coerceAtLeast(0)
+        val sliderState = remember(sliderSteps, min, max) {
+            SliderState(currentValue.coerceIn(min, max), sliderSteps, min..max)
+        }
+        sliderState.value = currentValue.coerceIn(min, max)
         Slider(
-            value = currentValue.coerceIn(min, max),
+            state = sliderState,
             onValueChange = { formState[node.id] = formatSliderValue(it, step) },
-            valueRange = min..max,
-            steps = steps.coerceAtLeast(0),
             enabled = isInteractive,
             modifier = Modifier.fillMaxWidth()
                 .handCursor(),
