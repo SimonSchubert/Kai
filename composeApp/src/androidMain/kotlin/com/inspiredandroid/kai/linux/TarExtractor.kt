@@ -35,14 +35,6 @@ object TarExtractor {
         stream.use { extractTar(it, targetDir) }
     }
 
-    fun makeWritable(rootfsDir: File) {
-        rootfsDir.walkTopDown().forEach { file ->
-            if (file.isDirectory && !file.canWrite()) {
-                file.setWritable(true, true)
-            }
-        }
-    }
-
     /**
      * LXC Debian images ship `etc/resolv.conf` as a symlink into
      * `/run/systemd/resolve/...`, which does not exist under proot. Writing

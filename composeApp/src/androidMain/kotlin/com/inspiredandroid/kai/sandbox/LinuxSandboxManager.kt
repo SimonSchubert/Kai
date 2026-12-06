@@ -18,6 +18,7 @@ import com.inspiredandroid.kai.linux.LinuxInstaller
 import com.inspiredandroid.kai.linux.LinuxInstalls
 import com.inspiredandroid.kai.linux.LinuxPaths
 import com.inspiredandroid.kai.linux.ProotLauncher
+import com.inspiredandroid.kai.linux.directorySizeBytes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,7 +31,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import java.io.File
-import java.nio.file.Files
 import kotlin.time.Duration.Companion.milliseconds
 
 private val TRANSCRIPT_SAVE_DEBOUNCE = 500.milliseconds
@@ -456,7 +456,7 @@ class LinuxSandboxManager(
         }
     }
 
-    fun getDiskUsageMB(): Long = diskUsageMB(paths.root)
+    fun getDiskUsageMB(): Long = directorySizeBytes(paths.root) / (1024 * 1024)
 
     /**
      * Both markers must be present: installs predating the SSH bundle report
@@ -468,54 +468,4 @@ class LinuxSandboxManager(
         return File(rootfsPath, "usr/bin/python3").exists() &&
             File(rootfsPath, "usr/bin/ssh").exists()
     }
-}
-
-/**
- * Bytes under [root], in whole MB. Symlinks are skipped: a link is an alias, not
- * bytes, and whatever it points at is counted where it really lives.
- *
- * Following links is also what used to make the walk never return. A Debian
- * rootfs ships directory-link loops (the node packages in `/usr/share/doc` point
- * at each other), so every lap re-listed the same directories until the kernel's
- * 40-symlink ELOOP limit cut the path — billions of paths away.
- */
-internal fun diskUsageMB(root: File): Long {
-    if (!root.isDirectory) return 0
-    // Manual stack walk instead of walkTopDown(): the latter throws an
-    // AssertionError if a child entry transitions from directory→non-directory
-    // between the iterator's isDirectory check and DirectoryState construction.
-    // The rootfs can contain unix sockets / FIFOs / broken symlinks (e.g. from
-    // user-run programs like node), and concurrent install activity also races
-    // the walk. We skip bad entries and keep going.
-    var total = 0L
-    val stack = ArrayDeque<File>()
-    stack.addLast(root)
-    while (stack.isNotEmpty()) {
-        val dir = stack.removeLast()
-        val children = try {
-            dir.listFiles()
-        } catch (_: Throwable) {
-            null
-        } ?: continue
-        for (child in children) {
-            // Checked first: isDirectory/isFile would resolve the link.
-            if (isSymbolicLink(child)) continue
-            try {
-                when {
-                    child.isDirectory -> stack.addLast(child)
-                    child.isFile -> total += child.length()
-                    // skip sockets, FIFOs
-                }
-            } catch (_: Throwable) {
-                // skip transient/inaccessible entry, keep iterating
-            }
-        }
-    }
-    return total / (1024 * 1024)
-}
-
-private fun isSymbolicLink(file: File): Boolean = try {
-    Files.isSymbolicLink(file.toPath())
-} catch (_: Throwable) {
-    false
 }
