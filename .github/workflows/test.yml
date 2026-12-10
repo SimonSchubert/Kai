@@ -24,6 +24,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # A fork PR's branch lives in the fork, not here.
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.head_ref || github.ref }}
 
       - name: Check if fork PR
