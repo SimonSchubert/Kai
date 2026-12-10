@@ -28,7 +28,7 @@ jobs:
           chown -R builder:builder .
 
       - name: Install namcap
-        run: pacman -Sy --noconfirm namcap
+        run: pacman -Syu --noconfirm namcap
 
       - name: Lint PKGBUILD
         working-directory: aur
@@ -55,7 +55,7 @@ jobs:
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
 
       - name: Install dependencies
-        run: pacman -Sy --noconfirm openssh git
+        run: pacman -Syu --noconfirm openssh git
 
       - name: Get version from release
         id: version
