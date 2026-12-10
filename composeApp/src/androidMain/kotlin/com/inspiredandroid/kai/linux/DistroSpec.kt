@@ -87,7 +87,7 @@ object AlpineSpec : DistroSpec {
     }
 
     override fun configure(rootfsDir: File) {
-        TarExtractor.makeWritable(rootfsDir)
+        makeDirectoriesWritable(rootfsDir)
         TarExtractor.writeResolvConf(rootfsDir)
         writeRepositories(rootfsDir, ALPINE_MIRRORS.first())
     }
@@ -142,7 +142,7 @@ object DebianSpec : DistroSpec {
     }
 
     override fun configure(rootfsDir: File) {
-        TarExtractor.makeWritable(rootfsDir)
+        makeDirectoriesWritable(rootfsDir)
         TarExtractor.writeResolvConf(rootfsDir)
         // apt and dpkg assume these exist; an LXC image ships some of them empty
         // and the tar extractor skips empty directories it never saw an entry for.
