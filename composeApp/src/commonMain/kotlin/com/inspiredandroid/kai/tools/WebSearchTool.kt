@@ -9,6 +9,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
 import kai.composeapp.generated.resources.Res
 import kai.composeapp.generated.resources.tool_web_search_description
 import kai.composeapp.generated.resources.tool_web_search_name
@@ -45,6 +46,9 @@ object WebSearchTool : Tool {
             val encoded = query.encodeURLQueryComponent()
             val response = client.get("https://lite.duckduckgo.com/lite/?q=$encoded") {
                 header("User-Agent", "Mozilla/5.0 (compatible; Kai/1.0)")
+            }
+            if (response.status != HttpStatusCode.OK) {
+                return mapOf("success" to false, "error" to "Search failed: HTTP ${response.status.value}")
             }
             val html = response.bodyAsText()
             val results = parseResults(html)
