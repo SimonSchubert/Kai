@@ -34,7 +34,7 @@ reorderable = "3.1.0"
 litert-lm = "0.20.1"
 sqldelight = "2.4.1"
 materialIcons = "1.7.3"
-xz = "1.12"
+xz = "1.13"
 
 [libraries]
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
