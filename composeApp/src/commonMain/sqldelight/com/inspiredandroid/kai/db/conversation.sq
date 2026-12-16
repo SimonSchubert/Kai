@@ -53,6 +53,34 @@ VALUES (?, ?, ?);
 deleteMessages:
 DELETE FROM messageEntity WHERE conversationId = ?;
 
+-- Create the conversation row only when it does not exist yet. INSERT OR IGNORE
+-- leaves an existing row (title, transcript, timestamps) untouched, so persisting
+-- a single message can never clobber a conversation's metadata the way
+-- upsertConversation (INSERT OR REPLACE) would.
+insertConversationIfMissing:
+INSERT OR IGNORE INTO conversationEntity (id, title, type, createdAt, updatedAt, shellTranscriptJson)
+VALUES (?, ?, ?, ?, ?, ?);
+
+-- Bump the row's activity time without replacing the rest of the conversation.
+touchConversationUpdatedAt:
+UPDATE conversationEntity SET updatedAt = ? WHERE id = ?;
+
+-- Write one message row without deleting and re-inserting the whole conversation.
+-- The (conversationId, orderIndex) primary key makes a repeated write an idempotent
+-- replace instead of a duplicate.
+upsertMessage:
+INSERT OR REPLACE INTO messageEntity (conversationId, orderIndex, messageJson)
+VALUES (?, ?, ?);
+
+-- Number of message rows already stored for the conversation.
+countMessages:
+SELECT COUNT(*) FROM messageEntity WHERE conversationId = ?;
+
+-- Highest stored orderIndex; returns NULL when the conversation has no messages,
+-- which is how the next append decides to start at 0.
+maxMessageOrderIndex:
+SELECT MAX(orderIndex) FROM messageEntity WHERE conversationId = ?;
+
 deleteAllConversations:
 DELETE FROM conversationEntity;
 

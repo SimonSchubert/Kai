@@ -97,6 +97,53 @@ class SqlConversationPersistenceTest {
     }
 
     @Test
+    fun `appended message survives when the success-path save never runs`() {
+        val database = createDatabase()
+        val persistence = createPersistence(database = database)
+        persistence.appendMessage(
+            conversationId = "c1",
+            message = Conversation.Message(id = "m0", role = "user", content = "Sent before crash"),
+            conversationType = Conversation.TYPE_CHAT,
+            now = 1000L,
+            snapshot = emptyList(),
+        )
+
+        // Simulate the process dying before saveCurrentConversation() runs, then a
+        // restart: a fresh persistence wrapper over the same database, with no save() call.
+        val afterRestart = SqlConversationPersistence(database, AppSettings(MapSettings()))
+        val loaded = afterRestart.loadAll().single()
+        assertEquals(1, loaded.messages.size)
+        assertEquals("Sent before crash", loaded.messages.single().content)
+    }
+
+    @Test
+    fun `repeated appendMessage stores messages in order without duplicates`() {
+        val persistence = createPersistence()
+        persistence.appendMessage("c1", Conversation.Message(id = "m0", role = "user", content = "First"),
+            Conversation.TYPE_CHAT, 1000L, emptyList())
+        persistence.appendMessage("c1", Conversation.Message(id = "m1", role = "assistant", content = "Second"),
+            Conversation.TYPE_CHAT, 1001L, emptyList())
+        persistence.appendMessage("c1", Conversation.Message(id = "m2", role = "user", content = "Third"),
+            Conversation.TYPE_CHAT, 1002L, emptyList())
+
+        val loaded = persistence.loadAll().single()
+        assertEquals(listOf("First", "Second", "Third"), loaded.messages.map { it.content })
+    }
+
+    @Test
+    fun `appendMessage keeps an existing conversation title and transcript`() {
+        val persistence = createPersistence()
+        persistence.save(conversation("c1", 1000L, "Hello"), emptyList())
+        persistence.appendMessage("c1", Conversation.Message(id = "m9", role = "user", content = "Later"),
+            Conversation.TYPE_CHAT, 2000L, emptyList())
+
+        val loaded = persistence.loadAll().single()
+        assertEquals("Title c1", loaded.title)
+        assertEquals(2, loaded.messages.size)
+        assertTrue(loaded.shellTranscript.isNotEmpty())
+    }
+
+    @Test
     fun `replaceAll swaps the full content`() {
         val persistence = createPersistence()
         persistence.save(conversation("old", 1000L, "Hello"), emptyList())

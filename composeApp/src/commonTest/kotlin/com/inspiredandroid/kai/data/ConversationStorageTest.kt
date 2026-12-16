@@ -40,6 +40,41 @@ class ConversationStorageTest {
     }
 
     @Test
+    fun `appendMessage adds and immediately persists a single message`() {
+        val settings = MapSettings()
+        val storage = createStorage(settings)
+        storage.appendMessage(
+            "c1",
+            Conversation.Message(id = "m0", role = "user", content = "Hello"),
+            Conversation.TYPE_CHAT,
+        )
+
+        val reloaded = createStorage(settings)
+        reloaded.loadConversations()
+        val conv = reloaded.conversations.value.single()
+        assertEquals("c1", conv.id)
+        assertEquals(1, conv.messages.size)
+        assertEquals("Hello", conv.messages.single().content)
+    }
+
+    @Test
+    fun `appending to an existing conversation keeps the prior messages`() {
+        val settings = MapSettings()
+        val storage = createStorage(settings)
+        storage.appendMessage("c1", Conversation.Message(id = "m0", role = "user", content = "First"),
+            Conversation.TYPE_CHAT)
+        storage.appendMessage("c1", Conversation.Message(id = "m1", role = "assistant", content = "Second"),
+            Conversation.TYPE_CHAT)
+
+        val reloaded = createStorage(settings)
+        reloaded.loadConversations()
+        assertEquals(
+            listOf("First", "Second"),
+            reloaded.conversations.value.single().messages.map { it.content },
+        )
+    }
+
+    @Test
     fun `saving an existing conversation replaces it in place`() {
         val storage = createStorage()
         storage.saveConversation(conversation("c1", "Hello"))

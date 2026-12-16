@@ -925,18 +925,29 @@ class RemoteDataRepository(
         }.toImmutableList()
 
         if (question != null) {
+            val userEntry = History(
+                role = History.Role.USER,
+                content = question,
+                attachments = attachments,
+                uiSubmission = uiSubmission,
+            )
             chatHistory.update {
-                it.toMutableList().apply {
-                    add(
-                        History(
-                            role = History.Role.USER,
-                            content = question,
-                            attachments = attachments,
-                            uiSubmission = uiSubmission,
-                        ),
-                    )
-                }
+                it.toMutableList().apply { add(userEntry) }
             }
+
+            // Persist the sent message before invoking the model. The only other write
+            // (saveCurrentConversation) runs after a successful response, so without this
+            // a crash or process kill mid-turn leaves the user's message unpersisted and
+            // it disappears on restart — the report in issue #559.
+            conversationStorage.appendMessage(
+                conversationId = _currentConversationId.value!!,
+                message = userEntry.toConversationMessage(),
+                conversationType = if (interactiveModeFlag) {
+                    Conversation.TYPE_INTERACTIVE
+                } else {
+                    Conversation.TYPE_CHAT
+                },
+            )
         }
 
         compactHistoryIfNeeded()
@@ -1589,22 +1600,7 @@ class RemoteDataRepository(
             id = conversationId,
             messages = history
                 .filter { it.role != History.Role.TOOL_EXECUTING }
-                .map { h ->
-                    Conversation.Message(
-                        id = h.id,
-                        role = when (h.role) {
-                            History.Role.USER -> "user"
-                            History.Role.ASSISTANT -> "assistant"
-                            History.Role.TOOL -> "tool"
-                            History.Role.TOOL_EXECUTING -> "tool" // Should not happen due to filter
-                        },
-                        content = h.content,
-                        attachments = h.attachments,
-                        uiSubmission = h.uiSubmission,
-                        isThinking = h.isThinking,
-                        reasoningContent = h.reasoningContent,
-                    )
-                },
+                .map { it.toConversationMessage() },
             createdAt = existingConversation?.createdAt ?: now,
             updatedAt = now,
             title = title,
@@ -1613,6 +1609,22 @@ class RemoteDataRepository(
 
         conversationStorage.saveConversation(conversation)
     }
+
+    /** Maps an in-memory UI [History] entry to its persistable [Conversation.Message] form. */
+    private fun History.toConversationMessage(): Conversation.Message = Conversation.Message(
+        id = id,
+        role = when (role) {
+            History.Role.USER -> "user"
+            History.Role.ASSISTANT -> "assistant"
+            History.Role.TOOL -> "tool"
+            History.Role.TOOL_EXECUTING -> "tool"
+        },
+        content = content,
+        attachments = attachments,
+        uiSubmission = uiSubmission,
+        isThinking = isThinking,
+        reasoningContent = reasoningContent,
+    )
 
     override fun clearHistory() {
         chatHistory.update {

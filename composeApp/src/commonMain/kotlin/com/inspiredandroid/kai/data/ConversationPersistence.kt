@@ -36,6 +36,21 @@ interface ConversationPersistence {
     fun save(conversation: Conversation, snapshot: List<Conversation>)
     fun delete(id: String, snapshot: List<Conversation>)
     fun saveShellTranscript(conversation: Conversation, snapshot: List<Conversation>)
+
+    /**
+     * Persist a single message straight away by appending it to one conversation,
+     * rather than waiting for the whole turn to finish and rewriting the conversation.
+     * [conversationType] and [now] seed the conversation row created for a brand-new
+     * chat; [snapshot] carries the full up-to-date list for backends (settings/wasm)
+     * that can only write the whole blob.
+     */
+    fun appendMessage(
+        conversationId: String,
+        message: Conversation.Message,
+        conversationType: String,
+        now: Long,
+        snapshot: List<Conversation>,
+    )
 }
 
 /** Returns null on platforms without a bundled SQLite (wasm). */
@@ -101,6 +116,35 @@ class SqlConversationPersistence(
             shellTranscriptJson = ConversationJson.encodeToString(conversation.shellTranscript),
             id = conversation.id,
         )
+    }
+
+    override fun appendMessage(
+        conversationId: String,
+        message: Conversation.Message,
+        conversationType: String,
+        now: Long,
+        snapshot: List<Conversation>,
+    ) {
+        database.transaction {
+            // A brand-new chat needs its conversation row before the first message;
+            // INSERT OR IGNORE keeps an existing row's title/transcript untouched.
+            queries.insertConversationIfMissing(
+                id = conversationId,
+                title = "",
+                type = conversationType,
+                createdAt = now,
+                updatedAt = now,
+                shellTranscriptJson = "[]",
+            )
+            queries.touchConversationUpdatedAt(updatedAt = now, id = conversationId)
+            val currentMax = queries.maxMessageOrderIndex(conversationId).executeAsOne().MAX
+            val nextOrderIndex = (currentMax ?: -1L) + 1L
+            queries.upsertMessage(
+                conversationId = conversationId,
+                orderIndex = nextOrderIndex,
+                messageJson = encodeMessage(message),
+            )
+        }
     }
 
     /**
@@ -216,6 +260,16 @@ class SettingsConversationPersistence(private val appSettings: AppSettings) : Co
     override fun delete(id: String, snapshot: List<Conversation>) = writeAll(snapshot)
 
     override fun saveShellTranscript(conversation: Conversation, snapshot: List<Conversation>) = writeAll(snapshot)
+
+    // This backend can only store the whole blob. The caller (ConversationStorage) has
+    // already appended the message in memory, so the snapshot already contains it.
+    override fun appendMessage(
+        conversationId: String,
+        message: Conversation.Message,
+        conversationType: String,
+        now: Long,
+        snapshot: List<Conversation>,
+    ) = writeAll(snapshot)
 
     private fun writeAll(conversations: List<Conversation>) {
         appSettings.setConversationsJson(
