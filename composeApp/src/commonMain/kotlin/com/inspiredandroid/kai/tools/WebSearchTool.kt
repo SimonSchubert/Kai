@@ -9,6 +9,8 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.URLDecodeException
+import io.ktor.http.decodeURLQueryComponent
 import kai.composeapp.generated.resources.Res
 import kai.composeapp.generated.resources.tool_web_search_description
 import kai.composeapp.generated.resources.tool_web_search_name
@@ -77,7 +79,11 @@ object WebSearchTool : Tool {
             val snippet = snippets.getOrNull(i)?.groupValues?.get(1)?.stripHtml()?.trim() ?: ""
 
             // Extract the actual URL from DDG redirect: //duckduckgo.com/l/?uddg=ENCODED_URL
-            val url = extractUrlFromRedirect(href)
+            val url = try {
+                extractUrlFromRedirect(href)
+            } catch (_: URLDecodeException) {
+                continue
+            }
 
             if (url.isNotBlank() && title.isNotBlank()) {
                 results.add(
@@ -96,39 +102,10 @@ object WebSearchTool : Tool {
     private fun extractUrlFromRedirect(href: String): String {
         val uddgParam = uddgRegex.find(href)?.groupValues?.get(1)
         if (uddgParam != null) {
-            return decodeURLComponent(uddgParam)
+            return uddgParam.decodeURLQueryComponent(plusIsSpace = true)
         }
         // Not a redirect, use as-is (add https: if protocol-relative)
         return if (href.startsWith("//")) "https:$href" else href
-    }
-
-    private fun decodeURLComponent(encoded: String): String = buildString {
-        var i = 0
-        while (i < encoded.length) {
-            when {
-                encoded[i] == '%' && i + 2 < encoded.length -> {
-                    val hex = encoded.substring(i + 1, i + 3)
-                    val byte = hex.toIntOrNull(16)
-                    if (byte != null) {
-                        append(byte.toChar())
-                        i += 3
-                    } else {
-                        append(encoded[i])
-                        i++
-                    }
-                }
-
-                encoded[i] == '+' -> {
-                    append(' ')
-                    i++
-                }
-
-                else -> {
-                    append(encoded[i])
-                    i++
-                }
-            }
-        }
     }
 
     private fun String.stripHtml(): String = replace(htmlTagRegex, "")
