@@ -18,6 +18,7 @@ import com.inspiredandroid.kai.linux.LinuxInstaller
 import com.inspiredandroid.kai.linux.LinuxInstalls
 import com.inspiredandroid.kai.linux.LinuxPaths
 import com.inspiredandroid.kai.linux.ProotLauncher
+import com.inspiredandroid.kai.linux.directorySizeBytes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -455,38 +456,7 @@ class LinuxSandboxManager(
         }
     }
 
-    fun getDiskUsageMB(): Long {
-        if (!paths.root.isDirectory) return 0
-        // Manual stack walk instead of walkTopDown(): the latter throws an
-        // AssertionError if a child entry transitions from directory→non-directory
-        // between the iterator's isDirectory check and DirectoryState construction.
-        // The rootfs can contain unix sockets / FIFOs / broken symlinks (e.g. from
-        // user-run programs like node), and concurrent install activity also races
-        // the walk. We skip bad entries and keep going.
-        var total = 0L
-        val stack = ArrayDeque<File>()
-        stack.addLast(paths.root)
-        while (stack.isNotEmpty()) {
-            val dir = stack.removeLast()
-            val children = try {
-                dir.listFiles()
-            } catch (_: Throwable) {
-                null
-            } ?: continue
-            for (child in children) {
-                try {
-                    when {
-                        child.isDirectory -> stack.addLast(child)
-                        child.isFile -> total += child.length()
-                        // skip sockets, FIFOs, broken symlinks
-                    }
-                } catch (_: Throwable) {
-                    // skip transient/inaccessible entry, keep iterating
-                }
-            }
-        }
-        return total / (1024 * 1024)
-    }
+    fun getDiskUsageMB(): Long = directorySizeBytes(paths.root) / (1024 * 1024)
 
     /**
      * Both markers must be present: installs predating the SSH bundle report

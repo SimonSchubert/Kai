@@ -25,6 +25,7 @@ import com.inspiredandroid.kai.linux.LinuxInstaller
 import com.inspiredandroid.kai.linux.LinuxPaths
 import com.inspiredandroid.kai.linux.ProotHandle
 import com.inspiredandroid.kai.linux.ProotLauncher
+import com.inspiredandroid.kai.linux.directorySizeBytes
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
@@ -936,8 +937,8 @@ class BuildEnvironmentManager(
             distribution = pretty ?: version?.let { "Debian $it" } ?: "Debian",
             architecture = DebianSpec.arch(),
             packageCount = packages,
-            systemBytes = directorySize(paths.rootfsDir) + directorySize(paths.tmpDir),
-            projectsBytes = directorySize(paths.projectsDir),
+            systemBytes = directorySizeBytes(paths.rootfsDir) + directorySizeBytes(paths.tmpDir),
+            projectsBytes = directorySizeBytes(paths.projectsDir),
             freeBytes = free,
         )
     }
@@ -1065,26 +1066,3 @@ private fun BuildProotExecutor.ensureAgentBinary(binary: String): Boolean {
     return hasBinary(binary)
 }
 
-/**
- * Total size of the regular files under [dir], without following symlinks — an
- * LXC rootfs contains link loops that would trap a naive recursive walk.
- */
-private fun directorySize(dir: File): Long {
-    if (!dir.exists()) return 0L
-    var total = 0L
-    runCatching {
-        Files.walkFileTree(
-            dir.toPath(),
-            object : SimpleFileVisitor<Path>() {
-                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                    if (attrs.isRegularFile) total += attrs.size()
-                    return FileVisitResult.CONTINUE
-                }
-
-                override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult =
-                    FileVisitResult.CONTINUE
-            },
-        )
-    }
-    return total
-}
