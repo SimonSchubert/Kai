@@ -204,4 +204,23 @@ class CronExpressionTest {
         // 2026-01-04 is Sunday → next is Mon 2026-01-05 9:00
         assertEquals(instant(2026, 1, 5, 9, 0), cron.nextAfter(instant(2026, 1, 4, 12, 0), utc))
     }
+
+    @Test
+    fun `day-of-week 7 is Sunday`() {
+        // Standard cron accepts both 0 and 7 for Sunday; models commonly write 7.
+        val cron = CronExpression("0 9 * * 7")
+        // 2026-01-01 is Thursday -> next Sunday is 2026-01-04
+        assertEquals(instant(2026, 1, 4, 9, 0), cron.nextAfter(instant(2026, 1, 1, 0, 0), utc))
+    }
+
+    @Test
+    fun `day-of-week range ending at 7 includes Sunday`() {
+        // Fri-Sun: the range end 7 used to be clamped to 6, silently dropping Sunday.
+        val cron = CronExpression("0 9 * * 5-7")
+        // 2026-01-03 is Saturday -> 2026-01-04 (Sunday) at 9:00 is next
+        assertEquals(instant(2026, 1, 4, 9, 0), cron.nextAfter(instant(2026, 1, 3, 10, 0), utc))
+        // 1-7 is every day
+        val daily = CronExpression("0 9 * * 1-7")
+        assertEquals(instant(2026, 1, 4, 9, 0), daily.nextAfter(instant(2026, 1, 3, 10, 0), utc))
+    }
 }
