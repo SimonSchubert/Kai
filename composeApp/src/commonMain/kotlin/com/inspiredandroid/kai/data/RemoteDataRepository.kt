@@ -869,8 +869,7 @@ class RemoteDataRepository(
         // still null, so per-conversation routing (e.g. the sandbox shell)
         // falls through to a shared default — which both makes the new chat
         // invisible in the Terminal session picker and lets unrelated callers
-        // collide on the same shell mutex. Persistence is deferred to the
-        // existing saveCurrentConversation() flow that runs after the response.
+        // collide on the same shell mutex.
         if (_currentConversationId.value == null) {
             setCurrentConversationId(Uuid.random().toString())
         }
@@ -937,6 +936,9 @@ class RemoteDataRepository(
                     )
                 }
             }
+            // Save before calling the model, so the message survives the app being killed or
+            // the user starting a new chat while the response is still pending.
+            saveCurrentConversation()
         }
 
         compactHistoryIfNeeded()
