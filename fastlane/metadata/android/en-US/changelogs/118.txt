@@ -1,0 +1,5 @@
+Keep your message and chat if the app closes or you start a new chat before the reply arrives
+Handle attachments that are too large to save
+Show third-party licenses in Settings
+Smoother terminal output
+Upgrade dependencies

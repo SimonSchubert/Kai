@@ -1,3 +1,14 @@
+## v3.3.1 — 2026-12-23
+
+### Fixes
+- Keep your message and chat in history if the app closes or you start a new chat before the reply arrives
+- Skip attachments that are too large to save, without trying to encode them first
+
+### Improvements
+- Show third-party licenses in Settings
+- Smoother terminal output
+- Upgrade dependencies
+
 ## v3.3.0 — 2026-10-02
 
 ### Features
