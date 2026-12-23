@@ -206,7 +206,7 @@
 -dontwarn com.google.gson.**
 -dontwarn sun.misc.Unsafe
 
-# Room — litertlm-android pulls in WorkManager (via Play asset-delivery), which starts at
-# app launch and creates its Room database reflectively. Room 2.5's own rule keeps the
-# class but not its constructor, so R8 strips it and the release build crashes on launch.
+# Room — if a dependency pulls in WorkManager, it starts at app launch and creates its Room
+# database reflectively. Room 2.5's own rule keeps the class but not its constructor, so R8
+# strips it and the release build crashes on launch (happened with litertlm-android 0.20.1).
 -keep class * extends androidx.room.RoomDatabase { <init>(); }

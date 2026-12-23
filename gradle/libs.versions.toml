@@ -31,7 +31,9 @@ paparazzi = "2.0.0-alpha05.1"
 turbine = "1.2.1"
 bouncycastle = "1.87"
 reorderable = "3.1.0"
-litert-lm = "0.20.1"
+# Held at 0.17.1: 0.18+ fails every LFM2.5 message (chat template error), and 0.20 pulls Play
+# libraries into the FOSS build. See docs/knowledge/litert/log.md before bumping.
+litert-lm = "0.17.1"
 sqldelight = "2.4.1"
 materialIcons = "1.7.3"
 xz = "1.13"

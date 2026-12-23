@@ -1,5 +1,12 @@
 # LiteRT knowledge update log
 
+## 2026-12-23
+
+* **Runtime**: litert-lm (Android + JVM) 0.20.1 → 0.17.1, the version shipped in Kai 3.3.0. Model pins unchanged. 0.20.1 was never released in Kai.
+* **Why — LFM2.5**: with a system prompt set, which Kai always sends, every `lfm2.5-1.2b-instruct` message fails with `Failed to apply template: … unsupported types string and sequence`. The bundle's template expects the system content as a string and the runtime passes a list. Reproduced on the JVM artifact with 0.18.1 and 0.20.1; 0.17.1 works. `gemma-4-e2b-it` and `qwen3-0.6b` behave the same on 0.17.1 and 0.20.1.
+* **Why — FOSS build**: `litertlm-android` 0.20.1 depends on `com.google.ai.edge.litert:litert`, which pulls in Play `ai-delivery` / `asset-delivery`, play-services and WorkManager. No LiteRT class references them, so they can be excluded (`com.google.android.play`), but the FOSS build must not ship them. WorkManager also crashed the minified build at launch until a Room keep rule was added.
+* **Before bumping again**: send a message to LFM2.5 with a system prompt, launch the minified release build, and check the FOSS dependency list for `com.google.android.play` and `com.google.android.gms`.
+
 ## 2026-10-21
 
 * **Runtime**: litert-lm (Android + JVM) 0.18.0 → 0.18.1. Model pins unchanged.
