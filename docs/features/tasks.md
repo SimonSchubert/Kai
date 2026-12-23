@@ -1,6 +1,6 @@
 # Tasks
 
-**Last verified:** 2026-10-02
+**Last verified:** 2026-12-19
 
 Kai's tasks feature enables the AI to schedule one-time or recurring actions for future execution. Tasks are created through AI tools, stored persistently, and executed automatically by a background scheduler that polls on a fixed interval.
 
@@ -22,7 +22,7 @@ Legacy tasks stored before triggers existed are migrated on load (and the upgrad
 
 ### Cron Expression
 
-A 5-field schedule format (`minute hour day-of-month month day-of-week`) used for recurring tasks. Supports wildcards (`*`), steps (`*/n`), ranges (`1-5`), and comma-separated lists. Day-of-week follows standard cron numbering (0=Sunday, 6=Saturday). Unlike standard cron, when both day-of-month and day-of-week are restricted, a time must match **both**. The parser searches up to ~2 years ahead for the next matching time; if none is found the task is marked COMPLETED.
+A 5-field schedule format (`minute hour day-of-month month day-of-week`) used for recurring tasks. Supports wildcards (`*`), steps (`*/n`), ranges (`1-5`), and comma-separated lists. Day-of-week follows standard cron numbering (0=Sunday, 6=Saturday; 7 is also accepted as Sunday). Unlike standard cron, when both day-of-month and day-of-week are restricted, a time must match **both**. The parser searches up to ~2 years ahead for the next matching time; if none is found the task is marked COMPLETED.
 
 ## Task Lifecycle
 

@@ -32,7 +32,9 @@ class CronExpression(expression: String) {
         hours = parseField(parts[1], 0, 23)
         daysOfMonth = parseField(parts[2], 1, 31)
         months = parseField(parts[3], 1, 12)
-        daysOfWeek = parseField(parts[4], 0, 6)
+        // Standard cron also accepts 7 for Sunday (e.g. "5-7"); fold it onto 0 after parsing so a
+        // range ending at 7 is not clamped to 6, which dropped Sunday silently.
+        daysOfWeek = parseField(parts[4], 0, 7).mapTo(mutableSetOf()) { it % 7 }
     }
 
     /**
