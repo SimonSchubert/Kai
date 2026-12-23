@@ -2,7 +2,7 @@
 # https://github.com/SimonSchubert/Kai
 
 pkgname=kai-bin
-pkgver=3.3.0
+pkgver=3.3.1
 pkgrel=1
 pkgdesc='AI assistant powered by Ollama, Gemini, ChatGPT and more'
 arch=('x86_64')
@@ -14,7 +14,7 @@ conflicts=('kai')
 options=('!strip')
 
 source=("Kai-${pkgver}-linux-x86_64.tar.gz::https://github.com/SimonSchubert/Kai/releases/download/v${pkgver}/Kai-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('aaf111532900f674a75c963721d027179d07faace520e6a02a23c33ead2d7330')
+sha256sums=('837e7efb6f5d75679ca338f6253c46ad28430e31d04c2e9217b85d8813b3edcb')
 
 package() {
     # Install application files

@@ -1,6 +1,6 @@
 pkgbase = kai-bin
 	pkgdesc = AI assistant powered by Ollama, Gemini, ChatGPT and more
-	pkgver = 3.3.0
+	pkgver = 3.3.1
 	pkgrel = 1
 	url = https://github.com/SimonSchubert/Kai
 	arch = x86_64
@@ -9,7 +9,7 @@ pkgbase = kai-bin
 	provides = kai
 	conflicts = kai
 	options = !strip
-	source = Kai-3.3.0-linux-x86_64.tar.gz::https://github.com/SimonSchubert/Kai/releases/download/v3.3.0/Kai-3.3.0-linux-x86_64.tar.gz
-	sha256sums = aaf111532900f674a75c963721d027179d07faace520e6a02a23c33ead2d7330
+	source = Kai-3.3.1-linux-x86_64.tar.gz::https://github.com/SimonSchubert/Kai/releases/download/v3.3.1/Kai-3.3.1-linux-x86_64.tar.gz
+	sha256sums = 837e7efb6f5d75679ca338f6253c46ad28430e31d04c2e9217b85d8813b3edcb
 
 pkgname = kai-bin
