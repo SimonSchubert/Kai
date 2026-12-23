@@ -270,6 +270,11 @@ class Requests {
                 apiKey?.let { bearerAuth(it) }
                 applySessionHeader(service, credentials, sessionId)
                 customHeaders.forEach { (k, v) -> header(k, v) }
+                if (url.startsWith("https://api.perplexity.ai/", ignoreCase = true) &&
+                    customHeaders.keys.none { it.equals("X-Pplx-Integration", ignoreCase = true) }
+                ) {
+                    header("X-Pplx-Integration", "kai")
+                }
                 setBody(
                     OpenAICompatibleChatRequestDto(
                         messages = messages,
@@ -405,6 +410,7 @@ class Requests {
         val apiKey = credentials.apiKey.ifEmpty { throw OpenAICompatibleInvalidApiKeyException() }
         val response: HttpResponse = defaultClient.post(Service.Perplexity.chatUrl) {
             bearerAuth(apiKey)
+            header("X-Pplx-Integration", "kai")
             // TextContent avoids ContentNegotiation re-encoding a raw String as a JSON string.
             setBody(TextContent("""{"model":"sonar","messages":[]}""", ContentType.Application.Json))
         }
