@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1470,7 +1470,7 @@
 
 
 <h1 id="chat-conversations">Chat &amp; Conversations</h1>
-<p><strong>Last verified:</strong> 2026-10-02</p>
+<p><strong>Last verified:</strong> 2026-12-23</p>
 <p>Kai's chat system manages the message history, conversation persistence, file attachments, and speech output. Conversations are service-independent — switching providers does not affect which conversation is loaded or restored. Multiple conversations are persisted and browsable via a history sheet.</p>
 <h2 id="concepts">Concepts</h2>
 <h3 id="conversation">Conversation</h3>
@@ -1484,8 +1484,8 @@
 <li>The "current conversation" pointer is persisted across launches: opening the app restores whichever conversation was last active, including an empty new chat the user explicitly started</li>
 <li>If the persisted pointer references a conversation that no longer exists (or is null because the user started a new chat), the app opens to an empty new chat</li>
 <li>"New Chat" clears history, unsets the current conversation pointer, and persists the empty state — so an unused new chat survives an app restart</li>
-<li>A new conversation ID (UUID) is generated on first successful save (after the first assistant response) and immediately becomes the persisted current pointer</li>
-<li>Conversations are saved after each assistant response</li>
+<li>A new conversation ID (UUID) is generated when the first message is sent and immediately becomes the persisted current pointer</li>
+<li>Conversations are saved when the user sends a message, before the model is called, and again after each assistant response. A message therefore stays in history if the app is killed, the request fails or is cancelled, or the user starts a new chat before the response arrives; the unfinished response itself is not saved</li>
 <li>Only the most recent 20 exchanges are persisted per chat conversation; heartbeat conversations have a separate, larger cap of 50 messages so longer automation runs are not truncated as aggressively</li>
 <li>Multiple conversations are persisted — starting a new chat preserves previous conversations</li>
 <li>Conversations are service-independent — switching services does not affect which conversation is loaded</li>
@@ -1506,9 +1506,9 @@
 </ul>
 <h2 id="message-sending">Message Sending</h2>
 <ul>
-<li>User message is added to history, then an API call is made via the fallback chain</li>
+<li>User message is added to history and the conversation is saved, then an API call is made via the fallback chain</li>
 <li>Tool calls are executed inline (TOOL_EXECUTING shown during execution, TOOL result stored after)</li>
-<li>On success, the conversation is saved</li>
+<li>On success, the conversation is saved again with the response</li>
 <li>On failure, an error is displayed with a retry button</li>
 <li><strong>Free rate-limit upsell:</strong> when the user has <strong>no configured services</strong> (only Free FAST/EXPERT) and the request fails with a rate-limit, quota-exhausted, or Free proxy capacity error (e.g. “All free providers failed”), the chat shows a special panel instead of the generic error. It explains that Free is rate-limited and shows compact provider chips (icon + name) for free-usage providers (Groq, Cerebras, Gemini, OpenRouter, Ollama Cloud) in a flow layout; tapping a chip opens that provider’s API-key page in the browser. A retry control remains available. The panel is not shown if any non-Free service is already configured.</li>
 </ul>

@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -982,6 +982,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2026-12-23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-23
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#2026-10-21" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1043,6 +1054,13 @@
 
 
 <h1 id="litert-knowledge-update-log">LiteRT knowledge update log</h1>
+<h2 id="2026-12-23">2026-12-23</h2>
+<ul>
+<li><strong>Runtime</strong>: litert-lm (Android + JVM) 0.20.1 → 0.17.1, the version shipped in Kai 3.3.0. Model pins unchanged. 0.20.1 was never released in Kai.</li>
+<li><strong>Why — LFM2.5</strong>: with a system prompt set, which Kai always sends, every <code>lfm2.5-1.2b-instruct</code> message fails with <code>Failed to apply template: … unsupported types string and sequence</code>. The bundle's template expects the system content as a string and the runtime passes a list. Reproduced on the JVM artifact with 0.18.1 and 0.20.1; 0.17.1 works. <code>gemma-4-e2b-it</code> and <code>qwen3-0.6b</code> behave the same on 0.17.1 and 0.20.1.</li>
+<li><strong>Why — FOSS build</strong>: <code>litertlm-android</code> 0.20.1 depends on <code>com.google.ai.edge.litert:litert</code>, which pulls in Play <code>ai-delivery</code> / <code>asset-delivery</code>, play-services and WorkManager. No LiteRT class references them, so they can be excluded (<code>com.google.android.play</code>), but the FOSS build must not ship them. WorkManager also crashed the minified build at launch until a Room keep rule was added.</li>
+<li><strong>Before bumping again</strong>: send a message to LFM2.5 with a system prompt, launch the minified release build, and check the FOSS dependency list for <code>com.google.android.play</code> and <code>com.google.android.gms</code>.</li>
+</ul>
 <h2 id="2026-10-21">2026-10-21</h2>
 <ul>
 <li><strong>Runtime</strong>: litert-lm (Android + JVM) 0.18.0 → 0.18.1. Model pins unchanged.</li>
