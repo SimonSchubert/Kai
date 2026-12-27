@@ -177,8 +177,12 @@ fun QuestionInput(
 
         val allowFileAttachment = supportedFileExtensions.isNotEmpty()
         val filePickerLauncher = if (allowFileAttachment) {
+            // Pass no extensions: on older Android versions FileKit converts extensions into a
+            // MIME allow-list, and files like .py/.json/.md/.toml end up greyed out because the
+            // picker cannot map them (or their provider reports application/octet-stream).
+            // addFile() validates the selection afterwards instead.
             rememberFilePickerLauncher(
-                type = FileKitType.File(extensions = supportedFileExtensions),
+                type = FileKitType.File(),
             ) { file ->
                 if (file != null) addFile(file)
             }
