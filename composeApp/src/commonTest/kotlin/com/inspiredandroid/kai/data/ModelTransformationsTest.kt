@@ -4,6 +4,7 @@ import com.inspiredandroid.kai.network.dtos.anthropic.AnthropicModelsResponseDto
 import com.inspiredandroid.kai.network.dtos.gemini.GeminiModelsResponseDto
 import com.inspiredandroid.kai.network.dtos.openaicompatible.OpenAICompatibleModelResponseDto
 import com.inspiredandroid.kai.ui.settings.SettingsModel
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -440,6 +441,26 @@ class ModelTransformationsTest {
         assertEquals(listOf("openai/gpt-4o-mini"), result.map { it.id })
         assertEquals(128_000L, result[0].contextWindow)
         assertFalse(result[0].isFreeTier)
+    }
+
+    @Test
+    fun `mapOpenAICompatibleModels reads the TrustedRouter model list`() {
+        val response = Json { ignoreUnknownKeys = true }.decodeFromString<OpenAICompatibleModelResponseDto>(
+            """
+            {"data": [
+              {"id": "trustedrouter/auto", "name": "TrustedRouter Auto", "created": 0, "context_length": 1050000,
+               "architecture": {"output_modalities": ["text"]}, "per_request_limits": null},
+              {"id": "example/chat-model", "name": "Example Chat", "created": 0, "context_length": 128000,
+               "pricing": {"prompt": "0.0000001", "completion": "0.0000004"}}
+            ]}
+            """,
+        )
+        val result = mapOpenAICompatibleModels(response.data, Service.TrustedRouter, selectedModelId = "trustedrouter/auto")
+        assertEquals(listOf("trustedrouter/auto", "example/chat-model"), result.map { it.id })
+        assertEquals(128_000L, result[1].contextWindow)
+        assertEquals("Example Chat", result[1].displayName)
+        assertNull(result[1].releaseDate)
+        assertTrue(result[0].isSelected)
     }
 
     @Test

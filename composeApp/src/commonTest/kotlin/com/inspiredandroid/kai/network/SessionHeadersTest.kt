@@ -47,6 +47,14 @@ class SessionHeadersTest {
     }
 
     @Test
+    fun onlyTrustedRouterChatRequestsCarryTheAppTitle() {
+        assertEquals(mapOf("X-Title" to "Kai"), Service.TrustedRouter.chatHeaders)
+        for (service in Service.all.filter { it != Service.TrustedRouter }) {
+            assertEquals(emptyMap(), service.chatHeaders, "unexpected header for ${service.id}")
+        }
+    }
+
+    @Test
     fun openAICompatibleInstancePointedAtOpenCodeCarriesTheSessionId() {
         assertEquals(
             mapOf(header to "conv-42"),

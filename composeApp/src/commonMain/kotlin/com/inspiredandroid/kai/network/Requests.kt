@@ -269,6 +269,7 @@ class Requests {
                 contentType(ContentType.Application.Json)
                 apiKey?.let { bearerAuth(it) }
                 applySessionHeader(service, credentials, sessionId)
+                service.chatHeaders.forEach { (k, v) -> header(k, v) }
                 customHeaders.forEach { (k, v) -> header(k, v) }
                 setBody(
                     OpenAICompatibleChatRequestDto(
@@ -391,6 +392,22 @@ class Requests {
             when (response.status.value) {
                 401, 403 -> throw OpenAICompatibleInvalidApiKeyException()
                 else -> throw OpenAICompatibleGenericException("Failed to validate Requesty API key: ${response.status}")
+            }
+        }
+    }
+
+    /** TrustedRouter's `/models` is public and answers 200 for any key, so check the key on `/key`. */
+    suspend fun validateTrustedRouterApiKey(credentials: ServiceCredentials): Result<Unit> = openAICompatibleResult {
+        val apiKey = credentials.apiKey.ifEmpty { throw OpenAICompatibleInvalidApiKeyException() }
+        val response: HttpResponse = defaultClient.get("https://api.trustedrouter.com/v1/key") {
+            bearerAuth(apiKey)
+        }
+        if (response.status.isSuccess()) {
+            Result.success(Unit)
+        } else {
+            when (response.status.value) {
+                401, 403 -> throw OpenAICompatibleInvalidApiKeyException()
+                else -> throw OpenAICompatibleGenericException("Failed to validate TrustedRouter API key: ${response.status}")
             }
         }
     }

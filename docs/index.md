@@ -92,6 +92,7 @@ Kai is built with Kotlin Multiplatform and Compose Multiplatform. It connects to
 | [xAI](https://x.ai) | OpenAI-compatible |
 | [OpenRouter](https://openrouter.ai) | OpenAI-compatible |
 | [Requesty](https://requesty.ai) | OpenAI-compatible |
+| [TrustedRouter](https://trustedrouter.com?utm_source=kai) | OpenAI-compatible |
 | [Groq](https://groq.com) | OpenAI-compatible |
 | [NVIDIA](https://developer.nvidia.com) | OpenAI-compatible |
 | [Cerebras](https://cerebras.ai) | OpenAI-compatible |

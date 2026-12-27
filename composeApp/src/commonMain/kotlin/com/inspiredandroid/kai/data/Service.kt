@@ -30,6 +30,7 @@ import kai.composeapp.generated.resources.ic_service_perplexity
 import kai.composeapp.generated.resources.ic_service_publicai
 import kai.composeapp.generated.resources.ic_service_requesty
 import kai.composeapp.generated.resources.ic_service_together
+import kai.composeapp.generated.resources.ic_service_trustedrouter
 import kai.composeapp.generated.resources.ic_service_venice
 import kai.composeapp.generated.resources.ic_service_xai
 import kai.composeapp.generated.resources.ic_service_zai
@@ -104,6 +105,8 @@ sealed class Service(
     val supportsPdf: Boolean = false,
     val supportsImages: Boolean = true,
     val reasoningRequestMode: ReasoningRequestMode = ReasoningRequestMode.NONE,
+    /** Fixed headers sent with every chat request to this service, and to no other. */
+    val chatHeaders: Map<String, String> = emptyMap(),
 ) {
     data object Free : Service(
         id = "free",
@@ -193,6 +196,24 @@ sealed class Service(
         apiKeyUrl = "https://app.requesty.ai/api-keys",
         apiKeyUrlDisplay = "app.requesty.ai/api-keys",
         reasoningRequestMode = ReasoningRequestMode.REASONING_CONTENT,
+    )
+
+    // OpenAI-compatible gateway; model ids are `vendor/model`. `/models` is public and also lists
+    // image, audio and embedding models, so the list is asked for text output only and the key is
+    // checked separately (see Requests.validateTrustedRouterApiKey).
+    data object TrustedRouter : Service(
+        id = "trustedrouter",
+        displayName = "TrustedRouter",
+        icon = Res.drawable.ic_service_trustedrouter,
+        requiresApiKey = true,
+        defaultModel = null,
+        settingsKeyPrefix = "trustedrouter",
+        defaultModels = emptyList(),
+        chatUrl = "https://api.trustedrouter.com/v1/chat/completions",
+        modelsUrl = "https://api.trustedrouter.com/v1/models?output_modalities=text",
+        apiKeyUrl = "https://trustedrouter.com/console/api-keys?utm_source=kai",
+        apiKeyUrlDisplay = "trustedrouter.com/console/api-keys",
+        chatHeaders = mapOf("X-Title" to "Kai"),
     )
 
     data object Nvidia : Service(
@@ -574,7 +595,7 @@ sealed class Service(
     )
 
     companion object {
-        val all: List<Service> get() = listOf(Free, AtlasCloud, Gemini, Anthropic, OpenAI, DeepSeek, Mistral, XAI, OpenRouter, Requesty, Groq, Nvidia, Cerebras, OllamaCloud, LongCat, Together, HuggingFace, Venice, Moonshot, Zai, ZaiCodingPlan, Minimax, AiHubMix, DeepInfra, FireworksAI, OpenCode, PublicAI, AIHorde, OneMinAI, Perplexity, OpenAICompatible, LiteRT)
+        val all: List<Service> get() = listOf(Free, AtlasCloud, Gemini, Anthropic, OpenAI, DeepSeek, Mistral, XAI, OpenRouter, Requesty, TrustedRouter, Groq, Nvidia, Cerebras, OllamaCloud, LongCat, Together, HuggingFace, Venice, Moonshot, Zai, ZaiCodingPlan, Minimax, AiHubMix, DeepInfra, FireworksAI, OpenCode, PublicAI, AIHorde, OneMinAI, Perplexity, OpenAICompatible, LiteRT)
 
         const val DEFAULT_OPENAI_COMPATIBLE_BASE_URL = "http://localhost:11434/v1"
 
