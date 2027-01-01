@@ -140,11 +140,12 @@ internal fun isResponsesApiGptFamily(modelId: String): Boolean {
  * True when this service+model must talk to OpenAI's Responses API instead of chat completions.
  *
  * Apply OpenAI's version rule only to its own host. A gateway may mention that host
- * in a path or query while speaking Chat Completions.
+ * in a path or query while speaking Chat Completions. Xindu has a separate per-model rule.
  */
 internal fun requiresResponsesApi(service: Service, modelId: String, baseUrl: String = ""): Boolean {
     if (service.responsesUrl == null) return false
     return when (service) {
+        Service.Xindu -> modelId == "gpt-6.3-astra"
         Service.OpenAI -> isResponsesApiGptFamily(modelId)
         Service.OpenAICompatible -> isResponsesApiGptFamily(modelId) && parseUrl(baseUrl.trim())?.host.equals("api.openai.com", ignoreCase = true)
         else -> false

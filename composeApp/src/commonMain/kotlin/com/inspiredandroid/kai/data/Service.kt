@@ -32,6 +32,7 @@ import kai.composeapp.generated.resources.ic_service_requesty
 import kai.composeapp.generated.resources.ic_service_together
 import kai.composeapp.generated.resources.ic_service_venice
 import kai.composeapp.generated.resources.ic_service_xai
+import kai.composeapp.generated.resources.ic_service_xindu
 import kai.composeapp.generated.resources.ic_service_zai
 import kai.composeapp.generated.resources.service_free_expert
 import kai.composeapp.generated.resources.service_free_fast
@@ -193,6 +194,20 @@ sealed class Service(
         apiKeyUrl = "https://app.requesty.ai/api-keys",
         apiKeyUrlDisplay = "app.requesty.ai/api-keys",
         reasoningRequestMode = ReasoningRequestMode.REASONING_CONTENT,
+    )
+
+    data object Xindu : Service(
+        id = "xindu",
+        displayName = "Xindu",
+        icon = Res.drawable.ic_service_xindu,
+        requiresApiKey = true,
+        defaultModel = null,
+        settingsKeyPrefix = "xindu",
+        chatUrl = "https://xindu.xyz/v1/chat/completions",
+        responsesUrl = "https://xindu.xyz/v1/responses",
+        modelsUrl = "https://xindu.xyz/v1/models",
+        apiKeyUrl = "https://xindu.xyz",
+        apiKeyUrlDisplay = "xindu.xyz",
     )
 
     data object Nvidia : Service(
@@ -574,7 +589,7 @@ sealed class Service(
     )
 
     companion object {
-        val all: List<Service> get() = listOf(Free, AtlasCloud, Gemini, Anthropic, OpenAI, DeepSeek, Mistral, XAI, OpenRouter, Requesty, Groq, Nvidia, Cerebras, OllamaCloud, LongCat, Together, HuggingFace, Venice, Moonshot, Zai, ZaiCodingPlan, Minimax, AiHubMix, DeepInfra, FireworksAI, OpenCode, PublicAI, AIHorde, OneMinAI, Perplexity, OpenAICompatible, LiteRT)
+        val all: List<Service> get() = listOf(Free, AtlasCloud, Gemini, Anthropic, OpenAI, DeepSeek, Mistral, XAI, OpenRouter, Requesty, Xindu, Groq, Nvidia, Cerebras, OllamaCloud, LongCat, Together, HuggingFace, Venice, Moonshot, Zai, ZaiCodingPlan, Minimax, AiHubMix, DeepInfra, FireworksAI, OpenCode, PublicAI, AIHorde, OneMinAI, Perplexity, OpenAICompatible, LiteRT)
 
         const val DEFAULT_OPENAI_COMPATIBLE_BASE_URL = "http://localhost:11434/v1"
 

@@ -171,4 +171,12 @@ class OpenAIResponsesInputTest {
         }
         assertTrue(requiresResponsesApi(Service.OpenAICompatible, "gpt-6.3-astra", "https://API.OPENAI.COM:443/v1"))
     }
+
+    @Test
+    fun `Xindu routes only the selected Astra model to Responses`() {
+        assertTrue(requiresResponsesApi(Service.Xindu, "gpt-6.3-astra"))
+        assertFalse(requiresResponsesApi(Service.Xindu, "claude-opus-5-6"))
+        assertFalse(requiresResponsesApi(Service.Xindu, "gemini-4-argon"))
+        assertFalse(requiresResponsesApi(Service.Requesty, "gpt-6.3-astra"))
+    }
 }

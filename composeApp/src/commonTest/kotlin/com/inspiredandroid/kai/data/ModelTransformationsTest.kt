@@ -609,4 +609,21 @@ class ModelTransformationsTest {
         assertTrue(result[0].isSelected)
         assertTrue(result[0].isManualEntry)
     }
+
+    @Test
+    fun `Xindu lists the selected key's models and keeps its credentials separate`() {
+        val service = Service.fromId("xindu")
+        assertEquals(Service.Xindu, service)
+        assertTrue(service.requiresApiKey)
+        assertEquals("https://xindu.xyz", service.apiKeyUrl)
+        assertEquals("https://xindu.xyz/v1/models", service.modelsUrl)
+        assertEquals("https://xindu.xyz/v1/chat/completions", service.chatUrl)
+        assertEquals("https://xindu.xyz/v1/responses", service.responsesUrl)
+        assertFalse(service.apiKeyKey == Service.OpenAI.apiKeyKey)
+        val ids = listOf("gpt-6.3-astra", "claude-opus-5-6", "gemini-4-argon")
+        val models = ids.map { OpenAICompatibleModelResponseDto.Model(id = it) }
+        val rows = mapOpenAICompatibleModels(models, service, selectedModelId = ids[1])
+        assertEquals(ids.toSet(), rows.map { it.id }.toSet())
+        assertEquals(ids[1], rows.single { it.isSelected }.id)
+    }
 }

@@ -40,4 +40,13 @@ class ModelCatalogTest {
             server.stop(0)
         }
     }
+
+    @Test
+    fun `a blank Xindu key fails before making a model request`() = runBlocking {
+        val client = Requests()
+        for (key in listOf("", "   ")) {
+            val result = client.getOpenAICompatibleModels(Service.Xindu, ServiceCredentials(apiKey = key))
+            assertIs<OpenAICompatibleInvalidApiKeyException>(result.exceptionOrNull())
+        }
+    }
 }

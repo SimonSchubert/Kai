@@ -1,8 +1,8 @@
 # Multi-Service
 
-**Last verified:** 2026-10-02
+**Last verified:** 2027-01-01
 
-Kai supports 31 LLM providers (plus a built-in Free tier). Each provider uses one of three API formats: **OpenAI-compatible** (most services), **Gemini native**, or **Anthropic native** -- plus **LiteRT on-device** for local inference. A handful of OpenAI models additionally require OpenAI's **Responses API**; Kai switches to it per model, transparently. Users can configure multiple service instances, reorder them, and Kai automatically falls back through the chain on failure.
+Kai supports 32 LLM providers (plus a built-in Free tier). Each provider uses one of three API formats: **OpenAI-compatible** (most services), **Gemini native**, or **Anthropic native** -- plus **LiteRT on-device** for local inference. A handful of OpenAI models additionally require OpenAI's **Responses API**; Kai switches to it per model, transparently. Users can configure multiple service instances, reorder them, and Kai automatically falls back through the chain on failure.
 
 ## Concepts
 
@@ -57,13 +57,15 @@ The **OpenAI-Compatible API** service supports a custom base URL, defaulting to 
 
 OpenAI rejects function tools on chat completions for GPT-5.6 (Sol, Terra, Luna) and every newer family (GPT-6, …), because those models reason by default and that combination is only supported on the Responses API. Any tool-enabled chat -- which is most of Kai -- therefore failed outright on those models.
 
-Kai reads the GPT version from the model id and, from 5.6 upward, sends their requests to the Responses API instead. The switch is automatic and per model: no setting, no separate service entry, and every other OpenAI model stays on chat completions. It applies only when the request actually reaches OpenAI -- either the OpenAI service, or the OpenAI-Compatible service with a base URL pointing at `api.openai.com`. Aggregators that resell the same models translate to the Responses API on their own side and keep receiving chat completions.
+Kai uses Responses for these models on the OpenAI service and on OpenAI-Compatible instances whose host is exactly `api.openai.com`. A hostname that merely contains this name, or a proxy that includes it in a path or query, keeps Chat Completions.
+
+Xindu exposes both protocols. Kai uses Responses for `gpt-6.3-astra` and Chat Completions for the other model IDs, including `claude-opus-5-6` and `gemini-4-argon`. Other gateways such as OpenRouter and Requesty keep their existing Chat Completions behavior.
 
 Everything ahead of the wire call is shared with the chat-completions path: system prompt placement, attachment handling, tool-call pairing, and context trimming. Only the payload shape differs -- messages become input items, tool calls become `function_call` items, tool results become `function_call_output` items, and images move from a nested `image_url` object to a flat string.
 
 Two deliberate limits:
 
-- **Responses are not stored** (`store: false`), so OpenAI retains nothing server-side and Kai replays the full conversation on each request rather than chaining response ids.
+- **Response storage** — Kai sends `store: false` and replays the conversation on each request. A gateway may still log requests under its own policy.
 - **Reasoning items are not replayed.** OpenAI recommends echoing back the reasoning that preceded a tool call, but replaying one whose following item was dropped by context trimming is a hard error. Kai trades a re-reasoned tool round-trip for a request that cannot fail that way. Reasoning summaries, when the account is eligible to receive them, are shown in the usual "Thinking" section.
 
 Matching on the version rather than a fixed list means a new OpenAI family is routed correctly on release, with no app update.
@@ -90,6 +92,7 @@ The id is Kai's own random conversation identifier; nothing about the user or th
 | xAI | `xai` | Yes | OpenAI-compatible |
 | OpenRouter | `openrouter` | Yes | OpenAI-compatible |
 | Requesty | `requesty` | Yes | OpenAI-compatible (gateway across many upstream vendors; model ids are `vendor/model`, e.g. `openai/gpt-4o-mini`; a bad key gets a 403 from `/models`, so connection validation checks the key first and then loads the model list) |
+| Xindu | `xindu` | Yes | OpenAI-compatible with a per-key model list and model-specific Responses support |
 | GroqCloud | `groqcloud` | Yes | OpenAI-compatible |
 | NVIDIA | `nvidia` | Yes | OpenAI-compatible |
 | Cerebras | `cerebras` | Yes | OpenAI-compatible |
@@ -116,6 +119,12 @@ The id is Kai's own random conversation identifier; nothing about the user or th
 ## Connection Validation
 
 When the user enters or changes an API key (or base URL), the app validates the connection after an 800 ms debounce and shows a status indicator: **checking**, **connected**, **invalid key**, **quota exhausted**, **rate limited**, **connection failed**, or **local network access denied**. Validation also runs for all services when the settings screen opens. Services validate by fetching their model list — Gemini, Anthropic, and OpenAI-compatible services (including LongCat) each call their respective models endpoint. **Perplexity** is an exception: Sonar has no authenticated models list, so validation probes the chat endpoint with an incomplete body to verify the API key, then loads the curated Sonar model list. **Requesty** answers a bad key with 403 on its models endpoint, which the shared error mapping would read as content moderation, so validation checks the key against that endpoint first and only then loads the model list. On a successful connection, the available model list is refreshed.
+
+An OpenAI-compatible model list that carries an error fails validation even if the response is HTTP 200 and includes old model rows. A successful empty list remains valid.
+
+### Xindu
+
+Add Xindu from the service picker, [get an API key](https://xindu.xyz), and paste it into that instance. Kai lists models with the instance key and leaves the existing services in place. Only send content you can share with the gateway. Xindu's [archive notice](https://xindu.xyz/legal/data-archive) describes its handling of full conversations.
 
 ### Local Network Servers (Android)
 
