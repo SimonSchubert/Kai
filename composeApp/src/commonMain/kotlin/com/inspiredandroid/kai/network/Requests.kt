@@ -48,6 +48,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -344,7 +345,7 @@ class Requests {
         val modelsUrl = service.modelsUrl
             ?: return Result.failure(OpenAICompatibleGenericException("Models URL not configured for ${service.displayName}"))
         val url = resolveUrl(service, credentials, modelsUrl)
-        val apiKey = getOptionalApiKey(service, credentials)
+        val apiKey = getApiKeyOrThrow(service, credentials)
         val response: HttpResponse = defaultClient.get(url) {
             apiKey?.let { bearerAuth(it) }
             applySessionHeader(service, credentials, sessionId = null)
@@ -354,7 +355,11 @@ class Requests {
                 val models: List<OpenAICompatibleModelResponseDto.Model> = response.body()
                 Result.success(OpenAICompatibleModelResponseDto(data = models))
             } else {
-                Result.success(response.body())
+                val catalog = response.body<OpenAICompatibleModelResponseDto>()
+                if (catalog.error != null && catalog.error != JsonNull) {
+                    return Result.failure(OpenAICompatibleGenericException("Model listing returned an error"))
+                }
+                Result.success(catalog)
             }
         } else {
             handleOpenAICompatibleError(service, credentials, response)
@@ -519,13 +524,8 @@ class Requests {
     private fun getApiKeyOrThrow(service: Service, credentials: ServiceCredentials): String? {
         if (!service.requiresApiKey && !service.supportsOptionalApiKey) return null
         val key = credentials.apiKey
-        if (service.requiresApiKey && key.isEmpty()) throw OpenAICompatibleInvalidApiKeyException()
+        if (service.requiresApiKey && key.isBlank()) throw OpenAICompatibleInvalidApiKeyException()
         return key.ifEmpty { null }
-    }
-
-    private fun getOptionalApiKey(service: Service, credentials: ServiceCredentials): String? {
-        if (!service.requiresApiKey && !service.supportsOptionalApiKey) return null
-        return credentials.apiKey.ifEmpty { null }
     }
 
     private suspend fun handleOpenAICompatibleError(
