@@ -158,4 +158,25 @@ class OpenAIResponsesInputTest {
         assertTrue(requiresResponsesApi(Service.OpenAICompatible, "gpt-5.6-luna", "https://api.openai.com/v1"))
         assertFalse(requiresResponsesApi(Service.OpenAICompatible, "gpt-5.6-luna", "http://localhost:11434/v1"))
     }
+
+    @Test
+    fun `a proxy mentioning OpenAI elsewhere in its URL stays on chat completions`() {
+        for (url in listOf(
+            "https://api.openai.com.example.org/v1",
+            "https://relay.example.org/api.openai.com/v1",
+            "https://relay.example.org/v1?upstream=api.openai.com",
+            "https://api.openai.com@relay.example.org/v1",
+        )) {
+            assertFalse(requiresResponsesApi(Service.OpenAICompatible, "gpt-6.3-astra", url), url)
+        }
+        assertTrue(requiresResponsesApi(Service.OpenAICompatible, "gpt-6.3-astra", "https://API.OPENAI.COM:443/v1"))
+    }
+
+    @Test
+    fun `Xindu routes only the selected Astra model to Responses`() {
+        assertTrue(requiresResponsesApi(Service.Xindu, "gpt-6.3-astra"))
+        assertFalse(requiresResponsesApi(Service.Xindu, "claude-opus-5-6"))
+        assertFalse(requiresResponsesApi(Service.Xindu, "gemini-4-argon"))
+        assertFalse(requiresResponsesApi(Service.Requesty, "gpt-6.3-astra"))
+    }
 }

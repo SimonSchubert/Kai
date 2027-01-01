@@ -1,10 +1,12 @@
 package com.inspiredandroid.kai.network.dtos.openaicompatible
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class OpenAICompatibleModelResponseDto(
     val data: List<Model>,
+    val error: JsonElement? = null,
 ) {
     @Serializable
     data class Model(

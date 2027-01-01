@@ -1,5 +1,7 @@
 package com.inspiredandroid.kai.data
 
+import io.ktor.http.parseUrl
+
 /**
  * Model IDs (by prefix, lower-cased) that can't drive tool/function-calling loops
  * reliably. Add new small/weak models here when they prove unable to emit well-formed
@@ -137,15 +139,15 @@ internal fun isResponsesApiGptFamily(modelId: String): Boolean {
 /**
  * True when this service+model must talk to OpenAI's Responses API instead of chat completions.
  *
- * Gated on reaching OpenAI directly: aggregators that resell the same models (OpenRouter, AI
- * HubMix, …) translate to the Responses API themselves and only accept chat completions, so
- * routing their ids to `/responses` would break them. The OpenAI-Compatible service qualifies when
- * its base URL points at OpenAI, which is what a user reaching for that service as a workaround
- * would configure.
+ * Apply OpenAI's version rule only to its own host. A gateway may mention that host
+ * in a path or query while speaking Chat Completions. Xindu has a separate per-model rule.
  */
 internal fun requiresResponsesApi(service: Service, modelId: String, baseUrl: String = ""): Boolean {
     if (service.responsesUrl == null) return false
-    val isOpenAiEndpoint = service == Service.OpenAI || baseUrl.contains("api.openai.com", ignoreCase = true)
-    if (!isOpenAiEndpoint) return false
-    return isResponsesApiGptFamily(modelId)
+    return when (service) {
+        Service.Xindu -> modelId == "gpt-6.3-astra"
+        Service.OpenAI -> isResponsesApiGptFamily(modelId)
+        Service.OpenAICompatible -> isResponsesApiGptFamily(modelId) && parseUrl(baseUrl.trim())?.host.equals("api.openai.com", ignoreCase = true)
+        else -> false
+    }
 }
