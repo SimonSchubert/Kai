@@ -251,6 +251,10 @@ internal object ModelCatalog {
         // ==============================================================
         // Mistral
         // ==============================================================
+        "mistral-5-flash" to CuratedModelInfo("Mistral 5 Flash", 1_000_000, "2026-12", "422B"),
+        "mistral-5-0-flash" to CuratedModelInfo("Mistral 5 Flash", 1_000_000, "2026-12", "422B"),
+        "mistral-5-nano" to CuratedModelInfo("Mistral 5 Nano", 1_000_000, "2026-12", "95B"),
+        "mistral-5-0-nano" to CuratedModelInfo("Mistral 5 Nano", 1_000_000, "2026-12", "95B"),
         "mistral-large-3" to CuratedModelInfo("Mistral Large 3", 262_144, "2025-12"),
         "mistral-large-latest" to CuratedModelInfo("Mistral Large 2 (Latest)", 128_000, "2024-11"),
         "mistral-large-2411" to CuratedModelInfo("Mistral Large 2", 128_000, "2024-11"),
@@ -1859,6 +1863,7 @@ internal object ModelCatalog {
         "gemini-2.5-pro-latest" to 1446, "gemini-2.5-pro-preview" to 1446,
         "gemini-2.5-pro-preview-03-25" to 1446, "gemini-2.5-pro-preview-05-06" to 1446, "gemini-2.5-pro-preview-06-05" to 1446,
         "chatgpt-4o-latest" to 1443,
+        "mistral-5-flash" to 1441, "mistral-5-0-flash" to 1441,
         "glm-5-turbo" to 1440,
         "o3-deep-research" to 1440,
         "gpt-5.1-chat" to 1439,
@@ -1877,6 +1882,7 @@ internal object ModelCatalog {
         "grok-4-fast" to 1421,
         "gemini-3-flash-lite" to 1420, "gemini-3-flash-lite-preview" to 1420, "gemini-flash-lite-latest" to 1420, "glm-z1-air" to 1420, "gpt-5.1-codex-mini" to 1420,
         "o1-pro" to 1420, "o4-mini-deep-research" to 1420, "qwen3-coder-plus" to 1420, "qwen3.5-plus-02-15" to 1420,
+        "mistral-5-nano" to 1419, "mistral-5-0-nano" to 1419,
         "deepseek-chat-v3.1" to 1418, "kimi-k2" to 1418,
         "kimi-k2-0905" to 1418, "kimi-k2-instruct" to 1418, "kimi-k2-instruct-0905" to 1418, "kimi-k2:1t" to 1418,
         "kimi-k2-0711" to 1418,
